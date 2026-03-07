@@ -12,16 +12,18 @@ function extractToken(authorizationHeader: string) {
     return trimmedHeader;
 }
 
-export function authMiddleware(req: Request, res: Response, next: NextFunction) {
+export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
     const authorizationHeader = req.headers["authorization"];
 
     if (!authorizationHeader) {
-        return res.status(401).json({ error: "Missing authorization header." });
+        res.status(401).json({ error: "Missing authorization header." });
+        return;
     }
 
     const token = extractToken(authorizationHeader);
     if (!token) {
-        return res.status(401).json({ error: "Authorization token is empty." });
+        res.status(401).json({ error: "Authorization token is empty." });
+        return;
     }
 
     try {
@@ -34,12 +36,14 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
                   : null;
 
         if (!userId) {
-            return res.status(401).json({ error: "Token payload is missing a subject." });
+            res.status(401).json({ error: "Token payload is missing a subject." });
+            return;
         }
 
         req.userId = userId;
         next();
     } catch {
-        return res.status(401).json({ error: "Invalid or expired token." });
+        res.status(401).json({ error: "Invalid or expired token." });
+        return;
     }
 }
