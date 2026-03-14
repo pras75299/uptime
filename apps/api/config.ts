@@ -1,11 +1,20 @@
+function getAuthorizedParties() {
+  const configured = process.env.CLERK_AUTHORIZED_PARTIES;
 
-export const JWT_PUBLIC_KEY = process.env.JWT_PUBLIC_KEY || `-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxYRjjCo+ZhdDrsVduRaj
-o4U9XNYbUxG4LBgtrHUpvMrRda6yXXfuecC0zwdF4O16ZNp9LMyy2bllXG8HOWyw
-ac/r/9Zt98A9jMUEKq/AhRvaRaavr9jMFceJNTebFMOnzPRZGIhMWWOGPsrwqWLa
-JbMtnAd2IlQc4MNJmns2NeaPmujDysZDmN5BwLd0LzTaktOFsrVCFYu7MiL7sYi9
-229OovGxu55Y1qpekwt42nuipbpZEx59FdAIpJCgjsp8GeqavC5ySWuhRbKGTO+e
-qiBV0S9m134FuGRc67HEYcr7BkTSFwF4pD/L2culHEBaRedilGdRbNAGFAQhN4mS
-yQIDAQAB
------END PUBLIC KEY-----
-`;
+  if (!configured) {
+    return ["http://localhost:3000"];
+  }
+
+  return configured
+    .split(",")
+    .map((party) => party.trim())
+    .filter(Boolean);
+}
+
+export const CLERK_SECRET_KEY = process.env.CLERK_SECRET_KEY;
+export const CLERK_JWT_KEY = process.env.CLERK_JWT_KEY;
+export const CLERK_AUTHORIZED_PARTIES = getAuthorizedParties();
+
+export function hasClerkVerificationConfig() {
+  return Boolean(CLERK_SECRET_KEY || CLERK_JWT_KEY);
+}

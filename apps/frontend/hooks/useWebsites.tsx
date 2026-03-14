@@ -18,24 +18,29 @@ export interface Website {
 }
 
 export function useWebsites() {
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, userId } = useAuth();
   const [websites, setWebsites] = useState<Website[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   async function refreshWebsites() {
     try {
+      if (!isLoaded) {
+        return;
+      }
+
       setError(null);
       const token = await getToken();
       if (!token) {
         setWebsites([]);
+        setError(userId ? "Unable to authenticate with the API." : null);
         setIsLoading(false);
         return;
       }
 
       const response = await axios.get<{ websites: Website[] }>(`${API_BACKEND_URL}/api/v1/websites`, {
         headers: {
-          Authorization: token,
+          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -52,6 +57,10 @@ export function useWebsites() {
   }
 
   useEffect(() => {
+    if (!isLoaded) {
+      return;
+    }
+
     refreshWebsites();
 
     const interval = setInterval(() => {
@@ -59,7 +68,7 @@ export function useWebsites() {
     }, 1000 * 60);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isLoaded, userId]);
 
   return { websites, refreshWebsites, isLoading, error };
 }

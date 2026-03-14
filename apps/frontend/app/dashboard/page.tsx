@@ -156,7 +156,7 @@ export default function DashboardPage() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { websites, refreshWebsites, isLoading, error } = useWebsites();
-  const { getToken } = useAuth();
+  const { getToken, isLoaded } = useAuth();
 
   const processedWebsites = useMemo<ProcessedWebsite[]>(() => {
     return websites.map((website) => {
@@ -288,13 +288,23 @@ export default function DashboardPage() {
           try {
             setIsSubmitting(true);
             setCreateError(null);
+            if (!isLoaded) {
+              setCreateError("Authentication is still loading. Try again in a moment.");
+              return;
+            }
+
             const token = await getToken();
+            if (!token) {
+              setCreateError("You need to sign in again before creating a monitor.");
+              return;
+            }
+
             await axios.post(
               `${API_BACKEND_URL}/api/v1/website`,
               { url },
               {
                 headers: {
-                  Authorization: token,
+                  Authorization: `Bearer ${token}`,
                 },
               },
             );

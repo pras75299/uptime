@@ -1,6 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
-import { JWT_PUBLIC_KEY } from "./config";
+import { verifyToken } from "@clerk/backend";
+import {
+    CLERK_AUTHORIZED_PARTIES,
+    CLERK_JWT_KEY,
+    CLERK_SECRET_KEY,
+    hasClerkVerificationConfig,
+} from "./config";
 
 function extractToken(authorizationHeader: string) {
     const trimmedHeader = authorizationHeader.trim();
@@ -12,7 +17,7 @@ function extractToken(authorizationHeader: string) {
     return trimmedHeader;
 }
 
-export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
+export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
     const authorizationHeader = req.headers["authorization"];
 
     if (!authorizationHeader) {
@@ -26,14 +31,20 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
         return;
     }
 
+    if (!hasClerkVerificationConfig()) {
+        res.status(500).json({
+            error: "API auth is not configured. Set CLERK_SECRET_KEY or CLERK_JWT_KEY.",
+        });
+        return;
+    }
+
     try {
-        const decoded = jwt.verify(token, JWT_PUBLIC_KEY);
-        const userId =
-            typeof decoded === "string"
-                ? null
-                : typeof decoded.sub === "string"
-                  ? decoded.sub
-                  : null;
+        const decoded = await verifyToken(token, {
+            secretKey: CLERK_SECRET_KEY,
+            jwtKey: CLERK_JWT_KEY,
+            authorizedParties: CLERK_AUTHORIZED_PARTIES,
+        });
+        const userId = typeof decoded.sub === "string" ? decoded.sub : null;
 
         if (!userId) {
             res.status(401).json({ error: "Token payload is missing a subject." });
